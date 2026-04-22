@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ad Score">
+  <title>Ad Score</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0a0f;
+      --surface: #14141f;
+      --surface2: #1c1c2e;
+      --border: #2a2a3a;
+      --text: #e8e8f0;
+      --text-sub: #8888a0;
+      --ok: #22c55e;
+      --ok-bg: rgba(34,197,94,0.1);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245,158,11,0.1);
+      --danger: #ef4444;
+      --danger-bg: rgba(239,68,68,0.1);
+      --accent: #6366f1;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 16px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    /* Setup */
+    #setup { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; gap: 16px; }
+    #setup.active { display: flex; }
+    #setup h2 { font-size: 20px; }
+    #setup p { color: var(--text-sub); font-size: 14px; text-align: center; }
+    #setup input { width: 100%; max-width: 400px; padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 14px; outline: none; }
+    #setup input:focus { border-color: var(--accent); }
+    #setup button { padding: 14px 32px; background: var(--accent); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+
+    /* Dashboard */
+    #dashboard { display: none; }
+    #dashboard.active { display: block; }
+
+    /* Header */
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .header h1 { font-size: 20px; font-weight: 700; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .refresh-btn { background: none; border: 1px solid var(--border); color: var(--text-sub); padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .refresh-btn:active { background: var(--surface); }
+
+    /* Overall Banner */
+    .overall-banner { padding: 20px; border-radius: 16px; margin-bottom: 20px; text-align: center; }
+    .overall-banner.ok { background: var(--ok-bg); border: 1px solid rgba(34,197,94,0.3); }
+    .overall-banner.warning { background: var(--warning-bg); border: 1px solid rgba(245,158,11,0.3); }
+    .overall-banner.danger { background: var(--danger-bg); border: 1px solid rgba(239,68,68,0.3); }
+    .overall-icon { font-size: 36px; margin-bottom: 8px; }
+    .overall-message { font-size: 16px; font-weight: 600; }
+    .overall-time { font-size: 12px; color: var(--text-sub); margin-top: 6px; }
+
+    /* Account Card */
+    .account-card { background: var(--surface); border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); }
+    .account-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .account-name { font-size: 16px; font-weight: 600; }
+    .account-badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .account-badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .account-badge.warning { background: var(--warning-bg); color: var(--warning); }
+    .account-badge.danger { background: var(--danger-bg); color: var(--danger); }
+
+    .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .score-item { background: var(--surface2); border-radius: 10px; padding: 10px 12px; }
+    .score-label { font-size: 11px; color: var(--text-sub); margin-bottom: 4px; }
+    .score-value { font-size: 14px; font-weight: 600; }
+    .score-detail { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+    .score-value.ok { color: var(--ok); }
+    .score-value.warning { color: var(--warning); }
+    .score-value.danger { color: var(--danger); }
+
+    /* Creative Section */
+    .creative-section { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .creative-title { font-size: 12px; color: var(--text-sub); margin-bottom: 8px; }
+    .creative-item { padding: 8px 10px; background: var(--surface2); border-radius: 8px; margin-bottom: 6px; border-left: 3px solid; }
+    .creative-item.ok { border-left-color: var(--ok); }
+    .creative-item.warning { border-left-color: var(--warning); }
+    .creative-item.danger { border-left-color: var(--danger); }
+    .creative-item.nodata { border-left-color: var(--text-sub); }
+    .creative-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .creative-reason { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+    .creative-error { font-size: 12px; color: var(--danger); padding: 8px; }
+    .creative-ok { font-size: 12px; color: var(--ok); padding: 4px 0; }
+
+    /* Loading */
+    .loading { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; gap: 16px; }
+    .loading.active { display: flex; }
+    .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: var(--text-sub); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="setup">
+    <h2>Ad Score</h2>
+    <p>GAS WebアプリのURLを入力</p>
+    <input type="url" id="api-url" placeholder="https://script.google.com/macros/s/.../exec">
+    <button id="btn-connect">接続</button>
+  </div>
+
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">スコアを計算中...</div>
+    <div class="loading-text" style="font-size:12px">（Meta APIの取得に少し時間がかかります）</div>
+  </div>
+
+  <div id="dashboard">
+    <div class="header">
+      <h1>Ad Score</h1>
+      <div class="header-actions">
+        <button class="refresh-btn" id="btn-refresh">更新</button>
+      </div>
+    </div>
+    <div id="overall-banner" class="overall-banner ok"></div>
+    <div id="accounts-container"></div>
+  </div>
+
+  <script>
+    const API_KEY = 'adscore_k8x7m2p9v4q1';
+    let API_URL = localStorage.getItem('adscore_api_url') || '';
+
+    const $ = id => document.getElementById(id);
+
+    // Setup
+    if (!API_URL) {
+      $('setup').classList.add('active');
+    }
+    $('btn-connect').addEventListener('click', () => {
+      const url = $('api-url').value.trim();
+      if (!url) return;
+      localStorage.setItem('adscore_api_url', url);
+      API_URL = url;
+      $('setup').classList.remove('active');
+      loadScores();
+    });
+
+    // Status helpers
+    function statusIcon(s) {
+      if (s === 'ok') return '&#10003;';
+      if (s === 'warning') return '&#9888;';
+      if (s === 'danger') return '&#10007;';
+      return '?';
+    }
+    function bannerIcon(s) {
+      if (s === 'ok') return '&#9745;';
+      if (s === 'warning') return '&#9888;&#65039;';
+      if (s === 'danger') return '&#9888;';
+      return '';
+    }
+    function badgeLabel(s) {
+      if (s === 'ok') return '安心';
+      if (s === 'warning') return '確認';
+      if (s === 'danger') return '要対応';
+      return '';
+    }
+
+    // Load scores
+    async function loadScores() {
+      $('loading').classList.add('active');
+      $('dashboard').classList.remove('active');
+
+      try {
+        const res = await fetch(API_URL + '?key=' + API_KEY + '&action=scores');
+        const data = await res.json();
+
+        if (data.error) {
+          alert('エラー: ' + data.error);
+          $('loading').classList.remove('active');
+          return;
+        }
+
+        renderDashboard(data);
+      } catch (e) {
+        alert('接続エラー: ' + e.message);
+      }
+
+      $('loading').classList.remove('active');
+    }
+
+    function renderDashboard(data) {
+      // Overall banner
+      const banner = $('overall-banner');
+      banner.className = 'overall-banner ' + data.overallStatus;
+      banner.innerHTML = `
+        <div class="overall-icon">${data.overallStatus === 'ok' ? '&#9996;' : data.overallStatus === 'warning' ? '&#128064;' : '&#128680;'}</div>
+        <div class="overall-message">${data.overallMessage}</div>
+        <div class="overall-time">${data.generatedAt} 時点</div>
+      `;
+
+      // Account cards
+      const container = $('accounts-container');
+      container.innerHTML = data.accounts.map(a => {
+        // Creative alerts
+        let creativeHtml = '';
+        if (a.creative.error) {
+          creativeHtml = `<div class="creative-error">Meta API: ${a.creative.error}</div>`;
+        } else if (a.creative.dangerCount === 0 && a.creative.warningCount === 0) {
+          creativeHtml = `<div class="creative-ok">Meta広告: 全広告が目標CPA以内</div>`;
+        } else {
+          creativeHtml = a.creative.ads
+            .filter(ad => ad.status !== 'ok' && ad.status !== 'nodata')
+            .slice(0, 5)
+            .map(ad => `
+              <div class="creative-item ${ad.status}">
+                <div class="creative-name">${escHtml(ad.adName)}</div>
+                <div class="creative-reason">${escHtml(ad.reason)}</div>
+              </div>
+            `).join('');
+        }
+
+        return `
+          <div class="account-card">
+            <div class="account-header">
+              <div class="account-name">${escHtml(a.name)}</div>
+              <div class="account-badge ${a.overall}">${badgeLabel(a.overall)}</div>
+            </div>
+            <div class="score-grid">
+              <div class="score-item">
+                <div class="score-label">予算ペース</div>
+                <div class="score-value ${a.budget.status}">${escHtml(a.budget.label)}</div>
+                <div class="score-detail">${escHtml(a.budget.detail)}</div>
+              </div>
+              <div class="score-item">
+                <div class="score-label">CPA</div>
+                <div class="score-value ${a.cpa.status}">${escHtml(a.cpa.label)}</div>
+                <div class="score-detail">${escHtml(a.cpa.detail)}</div>
+              </div>
+              <div class="score-item">
+                <div class="score-label">CV発生</div>
+                <div class="score-value ${a.cv.status}">${escHtml(a.cv.label)}</div>
+                <div class="score-detail">${escHtml(a.cv.detail)}</div>
+              </div>
+              <div class="score-item">
+                <div class="score-label">クリエイティブ</div>
+                <div class="score-value ${a.creative.dangerCount > 0 ? 'danger' : a.creative.warningCount > 0 ? 'warning' : a.creative.error ? 'warning' : 'ok'}">
+                  ${a.creative.error ? 'API エラー' : a.creative.dangerCount > 0 ? a.creative.dangerCount + '件 要対応' : a.creative.warningCount > 0 ? a.creative.warningCount + '件 注意' : '問題なし'}
+                </div>
+              </div>
+            </div>
+            <div class="creative-section">
+              <div class="creative-title">Meta広告クリエイティブ詳細</div>
+              ${creativeHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      $('dashboard').classList.add('active');
+    }
+
+    function escHtml(s) {
+      if (!s) return '';
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // Refresh
+    $('btn-refresh').addEventListener('click', loadScores);
+
+    // Auto load
+    if (API_URL) loadScores();
+
+    // Visibility
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && API_URL) loadScores();
+    });
+  </script>
+</body>
+</html>
